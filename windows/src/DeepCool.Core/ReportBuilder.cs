@@ -41,6 +41,8 @@ public static class ReportBuilder
                 data[14] = RoundByte(s.CpuUsagePercent);
                 if (mode == Mode.CpuFrequency)
                     ByteEncoding.WriteU16BigEndian(data, 15, RoundU16(s.CpuFrequencyMhz));
+                if (mode == Mode.CpuFan)
+                    ByteEncoding.WriteU16BigEndian(data, 17, RoundU16(s.CpuFanRpm));
                 break;
 
             case Mode.Gpu:

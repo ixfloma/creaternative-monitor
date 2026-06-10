@@ -7,6 +7,12 @@ public sealed class CliOptions
     public bool Fahrenheit { get; init; }
     public ushort Pid { get; init; }
     public bool UseRealDevice { get; init; }
+
+    /// Display label fragment of the fan sensor to show as CPU fan (null = ask).
+    public string? Fan { get; init; }
+
+    /// How long each screen shows before the CPU mode toggles freq <-> fan.
+    public int SwitchIntervalMs { get; init; } = 3000;
 }
 
 /// Parses a subset of the original CLI relevant to CH-gen2, plus --real.
@@ -19,6 +25,8 @@ public static class CliParser
         bool fahrenheit = false;
         ushort pid = 0;
         bool real = false;
+        string? fan = null;
+        int switchInterval = 3000;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -53,6 +61,17 @@ public static class CliParser
                     real = true;
                     break;
 
+                case "--fan":
+                    Require(args, i);
+                    fan = args[++i];
+                    break;
+
+                case "--switch-interval":
+                    Require(args, i);
+                    if (!int.TryParse(args[++i], out switchInterval) || switchInterval < 500 || switchInterval > 60000)
+                        throw new ArgumentException("Switch interval must be between 500 and 60000");
+                    break;
+
                 default:
                     throw new ArgumentException($"Invalid option {args[i]}");
             }
@@ -65,6 +84,8 @@ public static class CliParser
             Fahrenheit = fahrenheit,
             Pid = pid,
             UseRealDevice = real,
+            Fan = fan,
+            SwitchIntervalMs = switchInterval,
         };
     }
 

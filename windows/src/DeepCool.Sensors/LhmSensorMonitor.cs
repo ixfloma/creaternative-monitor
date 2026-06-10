@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DeepCool.Core;
 using LibreHardwareMonitor.Hardware;
@@ -8,6 +9,9 @@ namespace DeepCool.Sensors;
 public sealed class LhmSensorMonitor : ISensorMonitor
 {
     private readonly Computer _computer;
+
+    /// Identifier of the fan sensor to report as CPU fan RPM (null = none).
+    public string? SelectedFanId { get; set; }
 
     public LhmSensorMonitor()
     {
@@ -41,11 +45,59 @@ public sealed class LhmSensorMonitor : ISensorMonitor
             CpuTempCelsius: First(cpu, SensorType.Temperature, "Core (Tctl/Tdie)", "CPU Package", "Core Average"),
             CpuUsagePercent: First(cpu, SensorType.Load, "CPU Total"),
             CpuFrequencyMhz: Max(cpu, SensorType.Clock, "CPU Core"),
-            CpuFanRpm: 0f,
+            CpuFanRpm: ReadSelectedFan(),
             GpuPowerWatts: First(gpu, SensorType.Power, "GPU Package", "GPU Power"),
             GpuTempCelsius: First(gpu, SensorType.Temperature, "GPU Core", "GPU Hot Spot"),
             GpuUsagePercent: First(gpu, SensorType.Load, "GPU Core"),
             GpuFrequencyMhz: First(gpu, SensorType.Clock, "GPU Core"));
+    }
+
+    /// All fan-speed sensors across the CPU, GPU, and motherboard (SuperIO).
+    public IReadOnlyList<FanSensor> ListFans()
+    {
+        Update();
+        var fans = new List<FanSensor>();
+        foreach (var hw in _computer.Hardware)
+        {
+            CollectFans(hw, fans);
+            foreach (var sub in hw.SubHardware)
+                CollectFans(sub, fans);
+        }
+        return fans;
+    }
+
+    private static void CollectFans(IHardware hw, List<FanSensor> fans)
+    {
+        foreach (var s in hw.Sensors)
+            if (s.SensorType == SensorType.Fan)
+                fans.Add(new FanSensor($"{hw.Name} / {s.Name}", s.Identifier.ToString()));
+    }
+
+    /// Current RPM of the selected fan (0 if none selected or not found).
+    private float ReadSelectedFan()
+    {
+        if (string.IsNullOrEmpty(SelectedFanId))
+            return 0f;
+
+        foreach (var hw in _computer.Hardware)
+        {
+            var v = FanValue(hw);
+            if (v.HasValue) return v.Value;
+            foreach (var sub in hw.SubHardware)
+            {
+                v = FanValue(sub);
+                if (v.HasValue) return v.Value;
+            }
+        }
+        return 0f;
+    }
+
+    private float? FanValue(IHardware hw)
+    {
+        foreach (var s in hw.Sensors)
+            if (s.SensorType == SensorType.Fan && s.Identifier.ToString() == SelectedFanId && s.Value.HasValue)
+                return s.Value.Value;
+        return null;
     }
 
     /// First matching sensor value by type, preferring names in order; 0 if none.

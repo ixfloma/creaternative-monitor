@@ -38,34 +38,57 @@ public sealed class MonitorLoop
         _ => Mode.CpuFrequency,
     };
 
+    /// Toggles the CPU screen's bottom field between frequency and fan speed.
+    public static Mode NextCpuToggle(Mode current) => current switch
+    {
+        Mode.CpuFrequency => Mode.CpuFan,
+        Mode.CpuFan => Mode.CpuFrequency,
+        _ => Mode.CpuFrequency,
+    };
+
     /// Runs until cancelled. Caller catches OperationCanceledException.
     public async Task RunAsync(CancellationToken token)
     {
         _device.Open();
 
-        var effectiveMode = _options.Mode == Mode.Default ? Mode.CpuFrequency : _options.Mode;
+        // Default mirrors the real device: the CPU screen whose bottom field
+        // alternates frequency <-> fan speed.
+        var effectiveMode = _options.Mode == Mode.Default ? Mode.Cpu : _options.Mode;
 
-        if (effectiveMode == Mode.Auto)
+        switch (effectiveMode)
         {
-            var mode = Mode.CpuFrequency;
-            while (!token.IsCancellationRequested)
-            {
-                var deadline = Environment.TickCount64 + AutoIntervalMs;
-                while (Environment.TickCount64 < deadline && !token.IsCancellationRequested)
+            case Mode.Auto:
+                await CycleAsync(Mode.CpuFrequency, NextAutoMode, AutoIntervalMs, token).ConfigureAwait(false);
+                break;
+
+            case Mode.Cpu:
+                await CycleAsync(Mode.CpuFrequency, NextCpuToggle, _options.SwitchIntervalMs, token).ConfigureAwait(false);
+                break;
+
+            default:
+                while (!token.IsCancellationRequested)
                 {
-                    WriteOnce(mode);
+                    WriteOnce(effectiveMode);
                     await Task.Delay(_options.UpdateMs, token).ConfigureAwait(false);
                 }
-                mode = NextAutoMode(mode);
-            }
+                break;
         }
-        else
+    }
+
+    /// Shows a screen for dwellMs (refreshing every UpdateMs), then advances to
+    /// the next screen via next(), repeating until cancelled.
+    private async Task CycleAsync(Mode start, Func<Mode, Mode> next, int dwellMs, CancellationToken token)
+    {
+        var mode = start;
+        while (!token.IsCancellationRequested)
         {
-            while (!token.IsCancellationRequested)
+            var deadline = Environment.TickCount64 + dwellMs;
+            while (Environment.TickCount64 < deadline && !token.IsCancellationRequested)
             {
-                WriteOnce(effectiveMode);
+                WriteOnce(mode);
                 await Task.Delay(_options.UpdateMs, token).ConfigureAwait(false);
             }
+            mode = next(mode);
         }
     }
 }

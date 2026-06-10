@@ -8,6 +8,7 @@ public enum Mode
     CpuFan,
     Gpu,
     Psu,
+    Cpu,
 }
 
 public static class ModeParser
@@ -19,6 +20,7 @@ public static class ModeParser
         "auto" => Mode.Auto,
         "cpu_freq" => Mode.CpuFrequency,
         "cpu_fan" => Mode.CpuFan,
+        "cpu" => Mode.Cpu,
         "gpu" => Mode.Gpu,
         "psu" => Mode.Psu,
         _ => null,
