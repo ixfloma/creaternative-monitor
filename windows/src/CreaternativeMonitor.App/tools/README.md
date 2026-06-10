@@ -29,3 +29,19 @@ link to its source to satisfy GPLv2 redistribution.
 
 `CreaternativeMonitor.App.csproj` copies `tools/PawnIO_setup.exe` to the output's
 `tools/` folder when the file exists, so the running app finds it next to the exe.
+
+### Single-exe publish
+
+The app is also the Windows service (`CreaternativeMonitor.App.exe --service`),
+so the whole product — config UI + service + .NET 10 runtime + PawnIO — ships as
+one self-contained file:
+
+```
+dotnet publish src/CreaternativeMonitor.App -c Release -r win-x64 `
+  --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -o publish
+```
+
+`IncludeAllContentForSelfExtract` embeds `tools/PawnIO_setup.exe` into the exe;
+at runtime the bundle self-extracts and `PawnIoBootstrap` finds it under
+`AppContext.BaseDirectory/tools` as usual. Keep the published exe at a stable
+path — the installed service's binPath points at it.

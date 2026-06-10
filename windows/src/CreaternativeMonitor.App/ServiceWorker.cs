@@ -7,16 +7,16 @@ using CreaternativeMonitor.Sensors;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace CreaternativeMonitor.Service;
+namespace CreaternativeMonitor.App;
 
 /// Reads AppConfig and feeds the real cooler, waiting + retrying forever until a
-/// device is present. Relies on PawnIO being installed (the App installs it).
-public sealed class Worker : BackgroundService
+/// device is present. Runs when the exe is launched with --service.
+public sealed class ServiceWorker : BackgroundService
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
-    private readonly ILogger<Worker> _logger;
+    private readonly ILogger<ServiceWorker> _logger;
 
-    public Worker(ILogger<Worker> logger) => _logger = logger;
+    public ServiceWorker(ILogger<ServiceWorker> logger) => _logger = logger;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

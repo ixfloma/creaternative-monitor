@@ -35,37 +35,26 @@ public static class ServiceManager
     public static bool IsInstalled()
         => ServiceController.GetServices().Any(s => s.ServiceName == ServiceName);
 
-    /// Locates CreaternativeMonitor.Service.exe next to the app (published) or in
-    /// the sibling project's build output (dev).
-    public static string ResolveServiceExe()
+    /// The service runs THIS exe with --service (single-exe design).
+    public static string ResolveServiceBinPath()
     {
-        var local = Path.Combine(AppContext.BaseDirectory, "CreaternativeMonitor.Service.exe");
-        if (File.Exists(local)) return local;
-
-        var baseDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-        var net = Path.GetFileName(baseDir);                                  // net10.0-windows
-        var cfg = Path.GetFileName(Path.GetDirectoryName(baseDir)!);          // Debug | Release
-        var srcRoot = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", ".."));  // ...\src
-        var dev = Path.Combine(srcRoot, "CreaternativeMonitor.Service", "bin", cfg, net,
-            "CreaternativeMonitor.Service.exe");
-        if (File.Exists(dev)) return dev;
-
-        throw new FileNotFoundException(
-            "CreaternativeMonitor.Service.exe not found. Build the service project first.\n" +
-            $"Looked in:\n{local}\n{dev}");
+        var exe = Environment.ProcessPath
+            ?? throw new InvalidOperationException("Cannot determine the running exe path.");
+        // sc.exe binPath with arguments: quote the exe path inside the value.
+        return $"\\\"{exe}\\\" {Program.ServiceArg}";
     }
 
     public static void InstallOrUpdate()
     {
-        var exe = ResolveServiceExe();
+        var binPath = ResolveServiceBinPath();
         if (!IsInstalled())
         {
-            RunSc($"create {ServiceName} binPath= \"{exe}\" start= auto obj= LocalSystem DisplayName= \"{DisplayName}\"");
+            RunSc($"create {ServiceName} binPath= \"{binPath}\" start= auto obj= LocalSystem DisplayName= \"{DisplayName}\"");
             RunSc($"description {ServiceName} \"Feeds live sensor data to the cooler display.\"");
         }
         else
         {
-            RunSc($"config {ServiceName} binPath= \"{exe}\" start= auto obj= LocalSystem");
+            RunSc($"config {ServiceName} binPath= \"{binPath}\" start= auto obj= LocalSystem");
         }
         Restart();
     }
