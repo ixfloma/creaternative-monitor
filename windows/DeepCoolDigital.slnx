@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DeepCool.Core/DeepCool.Core.csproj" />
+    <Project Path="src/DeepCool.Devices/DeepCool.Devices.csproj" />
+    <Project Path="src/DeepCool.Emulator/DeepCool.Emulator.csproj" />
+    <Project Path="src/DeepCool.Sensors/DeepCool.Sensors.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DeepCool.Core.Tests/DeepCool.Core.Tests.csproj" />
+  </Folder>
+</Solution>
