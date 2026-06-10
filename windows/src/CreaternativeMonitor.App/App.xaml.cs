@@ -35,10 +35,10 @@ public partial class App : Application
             return;
         }
 
-        CliOptions options;
+        CliResult cli;
         try
         {
-            options = CliParser.Parse(e.Args);
+            cli = CliParser.Parse(e.Args);
         }
         catch (ArgumentException ex)
         {
@@ -50,41 +50,26 @@ public partial class App : Application
         var sensors = new LhmSensorMonitor();
         _sensors = sensors;
 
-        // Pick the CPU fan + switch interval. --fan skips the prompt; otherwise
-        // ask via a small startup dialog.
-        int switchMs = options.SwitchIntervalMs;
-        if (options.Fan is not null)
+        int switchMs = cli.Config.SwitchIntervalMs;
+        string? fanId = cli.Config.FanId;
+        if (fanId is null)
         {
-            sensors.SelectedFanId = sensors.ListFans()
-                .FirstOrDefault(f => f.Label.Contains(options.Fan, StringComparison.OrdinalIgnoreCase))
-                .Id;
-        }
-        else
-        {
-            var dialog = new FanConfigWindow(sensors.ListFans(), options.SwitchIntervalMs);
+            var dialog = new FanConfigWindow(sensors.ListFans(), cli.Config.SwitchIntervalMs);
             if (dialog.ShowDialog() != true)
             {
                 Shutdown();
                 return;
             }
-            sensors.SelectedFanId = dialog.SelectedFan?.Id;
+            fanId = dialog.SelectedFan?.Id;
             switchMs = dialog.SwitchIntervalMs;
         }
+        sensors.SelectedFanId = fanId;
 
-        var runOptions = new CliOptions
-        {
-            Mode = options.Mode,
-            UpdateMs = options.UpdateMs,
-            Fahrenheit = options.Fahrenheit,
-            Pid = options.Pid,
-            UseRealDevice = options.UseRealDevice,
-            Fan = options.Fan,
-            SwitchIntervalMs = switchMs,
-        };
+        var runConfig = cli.Config with { SwitchIntervalMs = switchMs, FanId = fanId };
 
-        if (runOptions.UseRealDevice)
+        if (cli.UseRealDevice)
         {
-            _device = new HidCoolerDevice(runOptions.Pid);
+            _device = new HidCoolerDevice(runConfig.Pid);
         }
         else
         {
@@ -96,7 +81,7 @@ public partial class App : Application
             _device = mock;
         }
 
-        var loop = new MonitorLoop(_sensors, _device, runOptions);
+        var loop = new MonitorLoop(_sensors, _device, runConfig);
         _ = RunLoopAsync(loop, _cts.Token);
     }
 

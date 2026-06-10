@@ -36,14 +36,14 @@ public class FanSwitchingTests
     [Fact]
     public void CliParser_ParsesFanAndSwitchInterval()
     {
-        var o = CliParser.Parse(new[] { "--fan", "CPU Fan", "--switch-interval", "4000" });
-        Assert.Equal("CPU Fan", o.Fan);
-        Assert.Equal(4000, o.SwitchIntervalMs);
+        var r = CliParser.Parse(new[] { "--fan", "CPU Fan", "--switch-interval", "4000" });
+        Assert.Equal("CPU Fan", r.Config.FanId);
+        Assert.Equal(4000, r.Config.SwitchIntervalMs);
     }
 
     [Fact]
     public void CliParser_DefaultSwitchInterval()
-        => Assert.Equal(3000, CliParser.Parse(Array.Empty<string>()).SwitchIntervalMs);
+        => Assert.Equal(5000, CliParser.Parse(Array.Empty<string>()).Config.SwitchIntervalMs);
 
     [Theory]
     [InlineData("499")]
