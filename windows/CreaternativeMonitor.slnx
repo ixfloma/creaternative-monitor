@@ -4,6 +4,7 @@
     <Project Path="src/CreaternativeMonitor.Core/CreaternativeMonitor.Core.csproj" />
     <Project Path="src/CreaternativeMonitor.Devices/CreaternativeMonitor.Devices.csproj" />
     <Project Path="src/CreaternativeMonitor.Sensors/CreaternativeMonitor.Sensors.csproj" />
+    <Project Path="src/CreaternativeMonitor.Service/CreaternativeMonitor.Service.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CreaternativeMonitor.Core.Tests/CreaternativeMonitor.Core.Tests.csproj" />
