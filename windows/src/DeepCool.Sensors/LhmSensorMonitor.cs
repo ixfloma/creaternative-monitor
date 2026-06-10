@@ -63,13 +63,21 @@ public sealed class LhmSensorMonitor : ISensorMonitor
     }
 
     /// Highest value among sensors of the given type whose name starts with prefix.
+    /// Falls back to the highest value among ANY sensor of that type (handles
+    /// vendor naming differences, e.g. AMD core clocks not prefixed "CPU Core").
     private static float Max(IHardware? hw, SensorType type, string namePrefix)
     {
         if (hw is null) return 0f;
-        var values = hw.Sensors
+        var prefixed = hw.Sensors
             .Where(x => x.SensorType == type && x.Name.StartsWith(namePrefix) && x.Value.HasValue)
-            .Select(x => x.Value!.Value);
-        return values.Any() ? values.Max() : 0f;
+            .Select(x => x.Value!.Value)
+            .ToList();
+        if (prefixed.Count > 0) return prefixed.Max();
+        var any = hw.Sensors
+            .Where(x => x.SensorType == type && x.Value.HasValue)
+            .Select(x => x.Value!.Value)
+            .ToList();
+        return any.Count > 0 ? any.Max() : 0f;
     }
 
     /// Diagnostic: returns a human-readable dump of all hardware + sensors.
