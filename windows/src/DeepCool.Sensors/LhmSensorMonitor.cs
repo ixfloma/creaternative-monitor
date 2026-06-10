@@ -1,0 +1,90 @@
+using System;
+using System.Linq;
+using DeepCool.Core;
+using LibreHardwareMonitor.Hardware;
+
+namespace DeepCool.Sensors;
+
+public sealed class LhmSensorMonitor : ISensorMonitor
+{
+    private readonly Computer _computer;
+
+    public LhmSensorMonitor()
+    {
+        _computer = new Computer
+        {
+            IsCpuEnabled = true,
+            IsGpuEnabled = true,
+            IsMotherboardEnabled = true,
+        };
+        _computer.Open();
+    }
+
+    public void Update()
+    {
+        foreach (var hw in _computer.Hardware)
+        {
+            hw.Update();
+            foreach (var sub in hw.SubHardware)
+                sub.Update();
+        }
+    }
+
+    public SensorSnapshot Read()
+    {
+        var cpu = _computer.Hardware.FirstOrDefault(h => h.HardwareType == HardwareType.Cpu);
+        var gpu = _computer.Hardware.FirstOrDefault(h =>
+            h.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel);
+
+        return new SensorSnapshot(
+            CpuPowerWatts: First(cpu, SensorType.Power, "Package", "CPU Package"),
+            CpuTempCelsius: First(cpu, SensorType.Temperature, "Core (Tctl/Tdie)", "CPU Package", "Core Average"),
+            CpuUsagePercent: First(cpu, SensorType.Load, "CPU Total"),
+            CpuFrequencyMhz: Max(cpu, SensorType.Clock, "CPU Core"),
+            CpuFanRpm: 0f,
+            GpuPowerWatts: First(gpu, SensorType.Power, "GPU Package", "GPU Power"),
+            GpuTempCelsius: First(gpu, SensorType.Temperature, "GPU Core", "GPU Hot Spot"),
+            GpuUsagePercent: First(gpu, SensorType.Load, "GPU Core"),
+            GpuFrequencyMhz: First(gpu, SensorType.Clock, "GPU Core"));
+    }
+
+    /// First matching sensor value by type, preferring names in order; 0 if none.
+    private static float First(IHardware? hw, SensorType type, params string[] names)
+    {
+        if (hw is null) return 0f;
+        foreach (var name in names)
+        {
+            var s = hw.Sensors.FirstOrDefault(x => x.SensorType == type && x.Name == name);
+            if (s?.Value is float v) return v;
+        }
+        // Fallback: any sensor of the requested type.
+        var any = hw.Sensors.FirstOrDefault(x => x.SensorType == type);
+        return any?.Value ?? 0f;
+    }
+
+    /// Highest value among sensors of the given type whose name starts with prefix.
+    private static float Max(IHardware? hw, SensorType type, string namePrefix)
+    {
+        if (hw is null) return 0f;
+        var values = hw.Sensors
+            .Where(x => x.SensorType == type && x.Name.StartsWith(namePrefix) && x.Value.HasValue)
+            .Select(x => x.Value!.Value);
+        return values.Any() ? values.Max() : 0f;
+    }
+
+    /// Diagnostic: returns a human-readable dump of all hardware + sensors.
+    public string DumpSensors()
+    {
+        Update();
+        var lines = new System.Text.StringBuilder();
+        foreach (var hw in _computer.Hardware)
+        {
+            lines.AppendLine($"[{hw.HardwareType}] {hw.Name}");
+            foreach (var s in hw.Sensors)
+                lines.AppendLine($"    {s.SensorType,-12} | {s.Name,-22} | {s.Value}");
+        }
+        return lines.ToString();
+    }
+
+    public void Dispose() => _computer.Close();
+}
