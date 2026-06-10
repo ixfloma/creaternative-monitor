@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Port `deepcool-digital-linux` to Windows in C#/.NET 8, Phase 1: drive CH-series-gen2 coolers (CH170/CH270/CH690) with live CPU/GPU sensor data, validated against a userspace WPF mock of the LCD (no hardware required).
+**Goal:** Port `deepcool-digital-linux` to Windows in C#/.NET 10, Phase 1: drive CH-series-gen2 coolers (CH170/CH270/CH690) with live CPU/GPU sensor data, validated against a userspace WPF mock of the LCD (no hardware required).
 
 **Architecture:** Pure-logic core library (`DeepCool.Core`) builds a byte-exact 64-byte HID report from a sensor snapshot and writes it to an `IDisplayDevice`. Two backends implement that interface: `MockDevice` (decodes the report and renders it in a WPF window) for development now, and `HidCoolerDevice` (HidSharp → real cooler) for Phase 2. Sensors come from LibreHardwareMonitorLib behind an `ISensorMonitor` interface.
 
-**Tech Stack:** .NET 8, C#; LibreHardwareMonitorLib (sensors); HidSharp (HID); WPF (mock LCD); xUnit (tests).
+**Tech Stack:** .NET 10, C#; LibreHardwareMonitorLib (sensors); HidSharp (HID); WPF (mock LCD); xUnit (tests).
 
 ---
 
@@ -21,7 +21,7 @@ windows/
   DeepCoolDigital.sln
   .gitignore
   src/
-    DeepCool.Core/                 (net8.0 — pure, testable, no Windows/HW deps)
+    DeepCool.Core/                 (net10.0 — pure, testable, no Windows/HW deps)
       DeepCool.Core.csproj
       Mode.cs                      Mode enum + ModeParser
       ByteEncoding.cs              big-endian read/write helpers
@@ -31,19 +31,19 @@ windows/
       ReportDecoder.cs            byte[64] -> DecodedReport
       CliOptions.cs               CliOptions + CliParser
       MonitorLoop.cs              read->build->write loop + auto cycle
-    DeepCool.Sensors/              (net8.0-windows)
+    DeepCool.Sensors/              (net10.0-windows)
       DeepCool.Sensors.csproj
       LhmSensorMonitor.cs         ISensorMonitor via LibreHardwareMonitorLib
-    DeepCool.Devices/              (net8.0-windows)
+    DeepCool.Devices/              (net10.0-windows)
       DeepCool.Devices.csproj
       HidCoolerDevice.cs          IDisplayDevice via HidSharp (Phase 2)
-    DeepCool.Emulator/             (net8.0-windows, WPF, WinExe — entry point)
+    DeepCool.Emulator/             (net10.0-windows, WPF, WinExe — entry point)
       DeepCool.Emulator.csproj
       MockDevice.cs               IDisplayDevice -> decode -> event
       App.xaml / App.xaml.cs      CLI parse + wiring + run loop
       LcdWindow.xaml / .xaml.cs   mock LCD UI
   tests/
-    DeepCool.Core.Tests/           (net8.0)
+    DeepCool.Core.Tests/           (net10.0)
       DeepCool.Core.Tests.csproj
       ByteEncodingTests.cs
       ModeParserTests.cs
@@ -53,7 +53,7 @@ windows/
       MonitorLoopTests.cs
 ```
 
-> **Note (refinement vs spec §3):** the spec listed `SensorMonitor` inside `DeepCool.Core`. To keep `Core` pure (net8.0, no Windows/driver deps) and fully unit-testable, the concrete LHM implementation lives in a separate `DeepCool.Sensors` project; `Core` holds only the `ISensorMonitor` interface. Same responsibilities, cleaner dependency graph.
+> **Note (refinement vs spec §3):** the spec listed `SensorMonitor` inside `DeepCool.Core`. To keep `Core` pure (net10.0, no Windows/driver deps) and fully unit-testable, the concrete LHM implementation lives in a separate `DeepCool.Sensors` project; `Core` holds only the `ISensorMonitor` interface. Same responsibilities, cleaner dependency graph.
 
 > **Working directory:** all `dotnet` commands below are run from `windows/` unless a path says otherwise. Create that folder first (Task 0).
 
@@ -89,11 +89,11 @@ Expected: `The template "Solution File" was created successfully.`
 
 Run from `windows/`:
 ```powershell
-dotnet new classlib -n DeepCool.Core      -o src/DeepCool.Core      -f net8.0
-dotnet new classlib -n DeepCool.Sensors   -o src/DeepCool.Sensors   -f net8.0-windows
-dotnet new classlib -n DeepCool.Devices   -o src/DeepCool.Devices   -f net8.0-windows
-dotnet new wpf      -n DeepCool.Emulator  -o src/DeepCool.Emulator  -f net8.0-windows
-dotnet new xunit    -n DeepCool.Core.Tests -o tests/DeepCool.Core.Tests -f net8.0
+dotnet new classlib -n DeepCool.Core      -o src/DeepCool.Core      -f net10.0
+dotnet new classlib -n DeepCool.Sensors   -o src/DeepCool.Sensors   -f net10.0-windows
+dotnet new classlib -n DeepCool.Devices   -o src/DeepCool.Devices   -f net10.0-windows
+dotnet new wpf      -n DeepCool.Emulator  -o src/DeepCool.Emulator  -f net10.0-windows
+dotnet new xunit    -n DeepCool.Core.Tests -o tests/DeepCool.Core.Tests -f net10.0
 ```
 Delete the template placeholder files:
 ```powershell
@@ -122,7 +122,7 @@ dotnet add src/DeepCool.Devices  package HidSharp
 Edit `src/DeepCool.Emulator/DeepCool.Emulator.csproj` — ensure the `<PropertyGroup>` contains:
 ```xml
 <OutputType>WinExe</OutputType>
-<TargetFramework>net8.0-windows</TargetFramework>
+<TargetFramework>net10.0-windows</TargetFramework>
 <UseWPF>true</UseWPF>
 <Nullable>enable</Nullable>
 <ImplicitUsings>enable</ImplicitUsings>

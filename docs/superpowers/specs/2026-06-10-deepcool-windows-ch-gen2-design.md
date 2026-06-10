@@ -29,7 +29,7 @@ only exercised in Phase 2.
 
 | Decision | Choice | Reason |
 |----------|--------|--------|
-| Language (user-mode) | C# / .NET 8 | Best Windows sensor + HID ecosystem |
+| Language (user-mode) | C# / .NET 10 | Best Windows sensor + HID ecosystem |
 | Sensor library | LibreHardwareMonitorLib | One API for CPU/GPU temp/clock/power/fan; solves "APIs differ per library". Signed WinRing0 driver → admin only, **no bcdedit** |
 | HID library | HidSharp | Mature cross-platform HID for .NET |
 | Emulator | Userspace WPF mock window | No bcdedit access → no kernel VHF; mock is enough |
@@ -38,7 +38,7 @@ only exercised in Phase 2.
 
 ## 3. Architecture
 
-Single solution `DeepCoolDigital.sln`, .NET 8, Windows-only.
+Single solution `DeepCoolDigital.sln`, .NET 10, Windows-only.
 
 ### Projects
 
