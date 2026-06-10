@@ -38,7 +38,8 @@ one self-contained file:
 
 ```
 dotnet publish src/CreaternativeMonitor.App -c Release -r win-x64 `
-  --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -o publish
+  --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true `
+  -p:EnableCompressionInSingleFile=true -o publish
 ```
 
 `IncludeAllContentForSelfExtract` embeds `tools/PawnIO_setup.exe` into the exe;
