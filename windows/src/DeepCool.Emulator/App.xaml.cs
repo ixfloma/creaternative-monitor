@@ -18,6 +18,10 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Ensure the PawnIO kernel driver is installed (bundled, silent, first run
+        // only) so CPU MSR sensors are readable. Safe no-op if already present.
+        System.Diagnostics.Debug.WriteLine($"[PawnIO] {PawnIoBootstrap.EnsureInstalled()}");
+
         // Diagnostic mode: dump sensors and exit.
         if (Array.IndexOf(e.Args, "--list-sensors") >= 0)
         {

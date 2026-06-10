@@ -1,3 +1,6 @@
 bin/
 obj/
 *.user
+
+# Bundled third-party installer (GPLv2, multi-MB) — drop in locally
+src/DeepCool.Emulator/tools/*.exe
