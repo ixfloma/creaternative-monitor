@@ -25,13 +25,23 @@ public static class ConfigStore
         try
         {
             if (!File.Exists(path)) return new AppConfig();
-            return JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path), Options) ?? new AppConfig();
+            var cfg = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path), Options) ?? new AppConfig();
+            return Clamp(cfg);
         }
         catch
         {
             return new AppConfig();
         }
     }
+
+    /// The service runs as LocalSystem off this file, and the file lives in a
+    /// directory ordinary users may be able to write to — never trust intervals
+    /// that would make MonitorLoop spin without awaiting.
+    private static AppConfig Clamp(AppConfig cfg) => cfg with
+    {
+        UpdateMs = Math.Clamp(cfg.UpdateMs, 100, 2000),
+        SwitchIntervalMs = Math.Clamp(cfg.SwitchIntervalMs, 1000, 60000),
+    };
 
     public static void Save(AppConfig config) => Save(config, ConfigPath);
 

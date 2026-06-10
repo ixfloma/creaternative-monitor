@@ -1,7 +1,0 @@
-bin/
-obj/
-*.user
-publish/
-
-# Bundled third-party installer (GPLv2, multi-MB) — drop in locally
-src/CreaternativeMonitor.App/tools/*.exe

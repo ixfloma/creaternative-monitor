@@ -1,4 +1,8 @@
-debug/
-target/
-**/*.rs.bk
-*.pdb
+bin/
+obj/
+*.user
+publish/
+installer/output/
+
+# Bundled third-party installer (GPLv2, multi-MB) — drop in locally
+src/CreaternativeMonitor.App/tools/*.exe

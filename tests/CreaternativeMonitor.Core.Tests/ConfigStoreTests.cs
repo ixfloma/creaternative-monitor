@@ -47,6 +47,40 @@ public class ConfigStoreTests
         finally { File.Delete(path); }
     }
 
+    // A tampered config.json must not be able to busy-loop the LocalSystem
+    // service: UpdateMs drives Task.Delay between HID writes, SwitchIntervalMs
+    // drives the mode-cycle dwell (<=0 would spin without ever awaiting).
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(-5, 100)]
+    [InlineData(1, 100)]
+    [InlineData(99999, 2000)]
+    public void Load_OutOfRangeUpdateMs_IsClamped(int stored, int expected)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".json");
+        File.WriteAllText(path, $"{{ \"UpdateMs\": {stored} }}");
+        try
+        {
+            Assert.Equal(expected, ConfigStore.Load(path).UpdateMs);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData(0, 1000)]
+    [InlineData(-1, 1000)]
+    [InlineData(999999, 60000)]
+    public void Load_OutOfRangeSwitchInterval_IsClamped(int stored, int expected)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".json");
+        File.WriteAllText(path, $"{{ \"SwitchIntervalMs\": {stored} }}");
+        try
+        {
+            Assert.Equal(expected, ConfigStore.Load(path).SwitchIntervalMs);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public void Save_PersistsModeAsString()
     {

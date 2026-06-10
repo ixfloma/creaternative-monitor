@@ -30,24 +30,21 @@ link to its source to satisfy GPLv2 redistribution.
 `CreaternativeMonitor.App.csproj` copies `tools/PawnIO_setup.exe` to the output's
 `tools/` folder when the file exists, so the running app finds it next to the exe.
 
-### Single-exe publish
+### Shipping
 
-The app is also the Windows service (`CreaternativeMonitor.App.exe --service`),
-so the whole product — config UI + service + .NET 10 runtime + PawnIO — ships as
-one self-contained file:
+The app is also the Windows service (`CreaternativeMonitor.App.exe --service`).
+The product ships as an **Inno Setup installer** — build it with
+`installer\build-installer.ps1`, which publishes a plain multi-file
+self-contained build and packs it together with `tools/PawnIO_setup.exe`.
 
-```
-dotnet publish src/CreaternativeMonitor.App -c Release -r win-x64 `
-  --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true `
-  -p:EnableCompressionInSingleFile=true -o publish
-```
+The installer (not the app) places the binaries under Program Files, installs
+PawnIO, and registers + starts the service. Earlier builds did all of that from
+inside the app at runtime (self-copy to ProgramData + `sc create` + silent
+driver install) — exactly the dropper behavior pattern antivirus heuristics
+flag, and Kaspersky did. Single-file self-extracting publish was dropped for
+the same reason: it looks like a packer. Don't reintroduce either.
 
-`IncludeAllContentForSelfExtract` embeds `tools/PawnIO_setup.exe` into the exe;
-at runtime the bundle self-extracts and `PawnIoBootstrap` finds it under
-`AppContext.BaseDirectory/tools` as usual.
-
-On **Apply**, the app self-installs: it copies itself to
-`%ProgramData%\CreaternativeMonitor\CreaternativeMonitor.App.exe` (next to
-config.json) and points the service there, so the downloaded exe can be moved
-or deleted afterwards. Dev (multi-file) builds skip the copy — they need their
-sibling DLLs — and the service points at the build output in place.
+On **Apply**, the app only saves config.json and (re)points the service at the
+running exe — the installed Program Files copy normally, or the build output
+in place for dev runs. `PawnIoBootstrap` remains as a fallback for dev runs
+without the installer; it no-ops when PawnIO is already present.

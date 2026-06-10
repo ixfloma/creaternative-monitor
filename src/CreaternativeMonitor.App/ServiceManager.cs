@@ -35,39 +35,24 @@ public static class ServiceManager
     public static bool IsInstalled()
         => ServiceController.GetServices().Any(s => s.ServiceName == ServiceName);
 
-    /// Stable home for the service binary, next to config.json.
-    public static string InstalledExePath { get; } = Path.Combine(
+    /// Pre-installer builds copied the running exe here and registered it as
+    /// the service. ProgramData's default ACLs let non-admin users pre-create
+    /// files/folders they then own (a SYSTEM binary-planting vector), and the
+    /// self-copy + service-create pattern is what antivirus heuristics flag as
+    /// a dropper. The setup program now owns binary placement (Program Files);
+    /// here we only clean up any leftover from old versions.
+    private static string LegacyExePath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         "CreaternativeMonitor", "CreaternativeMonitor.App.exe");
 
-    /// Single-file published exe is self-sufficient -> install a copy at the
-    /// stable ProgramData path so the original can be moved or deleted.
-    /// Dev (multi-file) builds need their sibling DLLs, so the service points
-    /// at the exe in place. Single-file detection: the bundle extracts to a
-    /// temp dir, so BaseDirectory differs from the exe's own directory.
-    private static string EnsureInstalledBinary()
-    {
-        var current = Environment.ProcessPath
-            ?? throw new InvalidOperationException("Cannot determine the running exe path.");
-
-        var exeDir = Path.GetFullPath(Path.GetDirectoryName(current)!);
-        var baseDir = Path.GetFullPath(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
-        var isSingleFile = !string.Equals(exeDir, baseDir, StringComparison.OrdinalIgnoreCase);
-        if (!isSingleFile)
-            return current;
-
-        if (string.Equals(Path.GetFullPath(current), InstalledExePath, StringComparison.OrdinalIgnoreCase))
-            return current;
-
-        Directory.CreateDirectory(Path.GetDirectoryName(InstalledExePath)!);
-        File.Copy(current, InstalledExePath, overwrite: true);
-        return InstalledExePath;
-    }
-
+    /// Points the service at the running exe, wherever it is: the installer's
+    /// Program Files location normally, or the build output for dev runs.
     public static void InstallOrUpdate()
     {
-        TryStop(); // release the installed copy's file lock before overwriting
-        var exe = EnsureInstalledBinary();
+        var exe = Environment.ProcessPath
+            ?? throw new InvalidOperationException("Cannot determine the running exe path.");
+        TryStop();
+        try { File.Delete(LegacyExePath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         // sc.exe binPath with arguments: quote the exe path inside the value.
         var binPath = $"\\\"{exe}\\\" {Program.ServiceArg}";
         if (!IsInstalled())
@@ -87,6 +72,7 @@ public static class ServiceManager
         if (!IsInstalled()) return;
         TryStop();
         RunSc($"delete {ServiceName}");
+        try { File.Delete(LegacyExePath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     private static void Start()
