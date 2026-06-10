@@ -43,5 +43,10 @@ dotnet publish src/CreaternativeMonitor.App -c Release -r win-x64 `
 
 `IncludeAllContentForSelfExtract` embeds `tools/PawnIO_setup.exe` into the exe;
 at runtime the bundle self-extracts and `PawnIoBootstrap` finds it under
-`AppContext.BaseDirectory/tools` as usual. Keep the published exe at a stable
-path — the installed service's binPath points at it.
+`AppContext.BaseDirectory/tools` as usual.
+
+On **Apply**, the app self-installs: it copies itself to
+`%ProgramData%\CreaternativeMonitor\CreaternativeMonitor.App.exe` (next to
+config.json) and points the service there, so the downloaded exe can be moved
+or deleted afterwards. Dev (multi-file) builds skip the copy — they need their
+sibling DLLs — and the service points at the build output in place.

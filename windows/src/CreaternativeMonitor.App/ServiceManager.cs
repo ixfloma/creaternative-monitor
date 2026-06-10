@@ -35,18 +35,41 @@ public static class ServiceManager
     public static bool IsInstalled()
         => ServiceController.GetServices().Any(s => s.ServiceName == ServiceName);
 
-    /// The service runs THIS exe with --service (single-exe design).
-    public static string ResolveServiceBinPath()
+    /// Stable home for the service binary, next to config.json.
+    public static string InstalledExePath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        "CreaternativeMonitor", "CreaternativeMonitor.App.exe");
+
+    /// Single-file published exe is self-sufficient -> install a copy at the
+    /// stable ProgramData path so the original can be moved or deleted.
+    /// Dev (multi-file) builds need their sibling DLLs, so the service points
+    /// at the exe in place. Single-file detection: the bundle extracts to a
+    /// temp dir, so BaseDirectory differs from the exe's own directory.
+    private static string EnsureInstalledBinary()
     {
-        var exe = Environment.ProcessPath
+        var current = Environment.ProcessPath
             ?? throw new InvalidOperationException("Cannot determine the running exe path.");
-        // sc.exe binPath with arguments: quote the exe path inside the value.
-        return $"\\\"{exe}\\\" {Program.ServiceArg}";
+
+        var exeDir = Path.GetFullPath(Path.GetDirectoryName(current)!);
+        var baseDir = Path.GetFullPath(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
+        var isSingleFile = !string.Equals(exeDir, baseDir, StringComparison.OrdinalIgnoreCase);
+        if (!isSingleFile)
+            return current;
+
+        if (string.Equals(Path.GetFullPath(current), InstalledExePath, StringComparison.OrdinalIgnoreCase))
+            return current;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(InstalledExePath)!);
+        File.Copy(current, InstalledExePath, overwrite: true);
+        return InstalledExePath;
     }
 
     public static void InstallOrUpdate()
     {
-        var binPath = ResolveServiceBinPath();
+        TryStop(); // release the installed copy's file lock before overwriting
+        var exe = EnsureInstalledBinary();
+        // sc.exe binPath with arguments: quote the exe path inside the value.
+        var binPath = $"\\\"{exe}\\\" {Program.ServiceArg}";
         if (!IsInstalled())
         {
             RunSc($"create {ServiceName} binPath= \"{binPath}\" start= auto obj= LocalSystem DisplayName= \"{DisplayName}\"");
@@ -56,7 +79,7 @@ public static class ServiceManager
         {
             RunSc($"config {ServiceName} binPath= \"{binPath}\" start= auto obj= LocalSystem");
         }
-        Restart();
+        Start();
     }
 
     public static void Remove()
@@ -66,9 +89,8 @@ public static class ServiceManager
         RunSc($"delete {ServiceName}");
     }
 
-    public static void Restart()
+    private static void Start()
     {
-        TryStop();
         using var sc = new ServiceController(ServiceName);
         sc.Start();
         sc.WaitForStatus(ServiceControllerStatus.Running, Wait);
