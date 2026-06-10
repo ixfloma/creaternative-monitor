@@ -140,6 +140,8 @@ sensors just won't work until PawnIO is installed separately.
 
 ## Credits and license
 
+Author: **ixfloma** ([erzapahlawan@gmail.com](mailto:erzapahlawan@gmail.com))
+
 GPL-3.0, like the project this grew from:
 [Nortank12/deepcool-digital-linux](https://github.com/Nortank12/deepcool-digital-linux),
 whose reverse-engineered HID protocol made this port possible. This repository

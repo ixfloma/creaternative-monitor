@@ -17,6 +17,8 @@
 AppId={{9C1B7A52-3F0E-4D7B-9B6A-2D54C8E1F0A3}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+AppPublisher=ixfloma
+AppContact=erzapahlawan@gmail.com
 DefaultDirName={autopf}\{#MyAppName}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
