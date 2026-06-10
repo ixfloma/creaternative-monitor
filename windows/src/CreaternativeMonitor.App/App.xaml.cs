@@ -35,6 +35,14 @@ public partial class App : Application
             return;
         }
 
+        // No args -> the configuration UI.
+        if (e.Args.Length == 0)
+        {
+            new ConfigWindow().Show();
+            return;
+        }
+
+        // With args -> foreground run (preview mock, or --real cooler).
         CliResult cli;
         try
         {
@@ -47,29 +55,12 @@ public partial class App : Application
             return;
         }
 
-        var sensors = new LhmSensorMonitor();
+        var sensors = new LhmSensorMonitor { SelectedFanId = cli.Config.FanId };
         _sensors = sensors;
-
-        int switchMs = cli.Config.SwitchIntervalMs;
-        string? fanId = cli.Config.FanId;
-        if (fanId is null)
-        {
-            var dialog = new FanConfigWindow(sensors.ListFans(), cli.Config.SwitchIntervalMs);
-            if (dialog.ShowDialog() != true)
-            {
-                Shutdown();
-                return;
-            }
-            fanId = dialog.SelectedFan?.Id;
-            switchMs = dialog.SwitchIntervalMs;
-        }
-        sensors.SelectedFanId = fanId;
-
-        var runConfig = cli.Config with { SwitchIntervalMs = switchMs, FanId = fanId };
 
         if (cli.UseRealDevice)
         {
-            _device = new HidCoolerDevice(runConfig.Pid);
+            _device = new HidCoolerDevice(cli.Config.Pid);
         }
         else
         {
@@ -81,7 +72,7 @@ public partial class App : Application
             _device = mock;
         }
 
-        var loop = new MonitorLoop(_sensors, _device, runConfig);
+        var loop = new MonitorLoop(_sensors, _device, cli.Config);
         _ = RunLoopAsync(loop, _cts.Token);
     }
 
