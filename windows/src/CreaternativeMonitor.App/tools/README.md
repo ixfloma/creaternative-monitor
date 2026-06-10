@@ -1,0 +1,31 @@
+# Bundled tools
+
+## PawnIO_setup.exe
+
+Place the official **PawnIO** installer here, named exactly `PawnIO_setup.exe`.
+
+- Download: https://pawnio.eu/  (or `choco install pawnio`)
+- Source / license (GPLv2): https://github.com/namazso/PawnIO
+
+On first launch, `CreaternativeMonitor.App` (running elevated) checks whether PawnIO is
+installed and, if not, runs this installer silently:
+
+```
+PawnIO_setup.exe -install -silent
+```
+
+PawnIO is the signed, sandboxed kernel driver that lets LibreHardwareMonitor read
+CPU MSR sensors (temperature, package power, effective clock). Without it the app
+still runs — CPU usage and all GPU sensors work — but CPU temp/power/clock read 0.
+
+### Why it isn't committed
+
+The installer is a multi-MB GPLv2 binary, so it is git-ignored
+(`src/CreaternativeMonitor.App/tools/*.exe`). Drop your own copy here. If you choose to
+commit it for offline/reproducible builds, also include PawnIO's license and a
+link to its source to satisfy GPLv2 redistribution.
+
+### Build wiring
+
+`CreaternativeMonitor.App.csproj` copies `tools/PawnIO_setup.exe` to the output's
+`tools/` folder when the file exists, so the running app finds it next to the exe.

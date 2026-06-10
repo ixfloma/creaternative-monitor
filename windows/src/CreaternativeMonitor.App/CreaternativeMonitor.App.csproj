@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\CreaternativeMonitor.Core\CreaternativeMonitor.Core.csproj" />
+    <ProjectReference Include="..\CreaternativeMonitor.Sensors\CreaternativeMonitor.Sensors.csproj" />
+    <ProjectReference Include="..\CreaternativeMonitor.Devices\CreaternativeMonitor.Devices.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Bundle the PawnIO installer next to the app when present (git-ignored). -->
+    <None Include="tools\PawnIO_setup.exe" Condition="Exists('tools\PawnIO_setup.exe')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+</Project>
