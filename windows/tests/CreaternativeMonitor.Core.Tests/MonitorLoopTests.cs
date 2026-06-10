@@ -43,10 +43,11 @@ public class MonitorLoopTests
     }
 
     [Theory]
-    [InlineData(Mode.CpuFrequency, Mode.Gpu)]
+    [InlineData(Mode.CpuFrequency, Mode.CpuFan)]
+    [InlineData(Mode.CpuFan, Mode.Gpu)]
     [InlineData(Mode.Gpu, Mode.CpuFrequency)]
     [InlineData(Mode.Psu, Mode.CpuFrequency)]
-    public void NextAutoMode_CyclesFreqAndGpu(Mode current, Mode expected)
+    public void NextAutoMode_CyclesFreqFanGpu(Mode current, Mode expected)
     {
         Assert.Equal(expected, MonitorLoop.NextAutoMode(current));
     }

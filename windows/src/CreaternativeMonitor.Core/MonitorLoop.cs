@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace CreaternativeMonitor.Core;
 
 /// Orchestrates: read sensors -> build report -> write to device, on an interval.
-/// In Auto mode it cycles cpu_freq <-> gpu every AutoIntervalMs (matches Rust).
+/// In Auto mode it cycles cpu_freq -> cpu_fan -> gpu every AutoIntervalMs.
 public sealed class MonitorLoop
 {
     public const int AutoIntervalMs = 5000;
@@ -31,9 +31,11 @@ public sealed class MonitorLoop
         return report;
     }
 
+    /// Auto rotation: CPU(freq) -> CPU(fan) -> GPU -> repeat.
     public static Mode NextAutoMode(Mode current) => current switch
     {
-        Mode.CpuFrequency => Mode.Gpu,
+        Mode.CpuFrequency => Mode.CpuFan,
+        Mode.CpuFan => Mode.Gpu,
         Mode.Gpu => Mode.CpuFrequency,
         _ => Mode.CpuFrequency,
     };
